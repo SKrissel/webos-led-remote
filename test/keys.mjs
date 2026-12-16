@@ -1,6 +1,7 @@
 // Drives the app with key events in headless Chromium against the real HyperHDR on the TV.
 // Briefly changes brightness and LED output; the previous values are restored at the end.
-// With SHOTS=<folder> it also saves the pictures for the README.
+// With SHOTS=<folder> it only saves the pictures for the README and changes nothing. Best after the LEDs have been on
+// for two minutes, because the averages are missing before.
 import { spawn } from 'node:child_process';
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -81,6 +82,7 @@ const openApp = async (language = 'de-DE') => {
 };
 
 let forward;
+const PICTURES_DONE = Symbol('pictures done');
 try {
   const dead = await openApp(); // nothing listens on 127.0.0.1:8090 yet
   await until('error text', async () => (await dead.text('hint')) === 'HyperHDR nicht erreichbar');
@@ -102,6 +104,18 @@ try {
   await until('initial value', async () => (await app.text('value')) === (before.led ? shown : 'Aus'));
   check('reads current value on open', true, shown);
   if (!before.led) throw new Error('LED output is off, switch it on before running this test');
+
+  if (process.env.SHOTS) {
+    const en = await openApp('en-US');
+    await until('picture open', async () => (await en.text('value')) === shown && (await en.js("getComputedStyle(document.getElementById('panel')).opacity")) === '1');
+    await en.js("document.documentElement.style.background = 'linear-gradient(135deg, #27415c, #0d1520)'");
+    await en.shot(path.join(process.env.SHOTS, 'bar.png'));
+    await en.key(39);
+    await until('picture values', async () => /RAM \(TV\)\d/.test(await en.text('details')) && /mA/.test(await en.text('details')) && (await en.js('window.__draws >= 3')));
+    await en.shot(path.join(process.env.SHOTS, 'details.png'));
+    console.log(await en.js("Array.from(document.querySelectorAll('#details div')).filter(d => d.style.display !== 'none').map(d => d.firstChild.textContent + ': ' + d.lastChild.textContent).join(' | ')"));
+    throw PICTURES_DONE;
+  }
 
   const live = (await api({ command: 'serverinfo', tan: 1 })).priorities.some(p => p.componentId === 'FLATBUFSERVER' && p.active && p.visible);
   check('later starts do not set up again', (await setups(app)) === '');
@@ -265,16 +279,6 @@ try {
   await until('idle close after debug view', () => dbg.js('window.__closed'), 6000);
   check('bar view closes by itself again', true);
 
-  if (process.env.SHOTS) {
-    const en = await openApp('en-US');
-    await until('picture open', async () => (await en.text('value')) === '50 %' && (await en.js("getComputedStyle(document.getElementById('panel')).opacity")) === '1');
-    await en.js("document.documentElement.style.background = 'linear-gradient(135deg, #27415c, #0d1520)'");
-    await app.js('0'); await en.shot(path.join(process.env.SHOTS, 'bar.png'));
-    await en.key(39);
-    await until('picture values', async () => /RAM \(TV\)\d/.test(await en.text('details')) && /mA/.test(await en.text('details')) && (await en.js('window.__draws >= 3')));
-    await en.shot(path.join(process.env.SHOTS, 'details.png'));
-  }
-
   const lat = await openApp();
   await until('latency page open', async () => (await lat.text('value')) === '50 %');
   await lat.key(39);
@@ -296,11 +300,13 @@ try {
   const t = await until('back close', () => back.js('window.__closed && window.__closed - window.__key'));
   check('Back closes the panel', t < 1000, Math.round(t) + ' ms');
   check('unreachable panel also closed by itself', !!(await dead.js('window.__closed')));
-} catch (e) { failed++; console.log('FAIL', e.message); } finally {
-  await api({ command: 'adjustment', adjustment: { luminanceGain: before.luminanceGain }, tan: 2 });
-  await api({ command: 'componentstate', componentstate: { component: 'LEDDEVICE', state: before.led }, tan: 3 });
-  const after = await until('restore', async () => { const s = await state(); return JSON.stringify(s) === JSON.stringify(before) && s; }).catch(e => { failed++; console.log('FAIL', e.message); });
-  if (after) console.log('restored', after.luminanceGain, 'led', after.led);
+} catch (e) { if (e !== PICTURES_DONE) { failed++; console.log('FAIL', e.message); } } finally {
+  if (!process.env.SHOTS) {
+    await api({ command: 'adjustment', adjustment: { luminanceGain: before.luminanceGain }, tan: 2 });
+    await api({ command: 'componentstate', componentstate: { component: 'LEDDEVICE', state: before.led }, tan: 3 });
+    const after = await until('restore', async () => { const s = await state(); return JSON.stringify(s) === JSON.stringify(before) && s; }).catch(e => { failed++; console.log('FAIL', e.message); });
+    if (after) console.log('restored', after.luminanceGain, 'led', after.led);
+  }
   forward?.drop?.(); cdp.close(); chrome.kill(); await exited; rmSync(profile, { recursive: true, force: true });
 }
 console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
