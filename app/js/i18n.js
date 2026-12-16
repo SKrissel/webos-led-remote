@@ -5,7 +5,7 @@
   var TEXTS = {
     en: {
       off: 'Off', okOff: 'OK: Off', okOn: 'OK: On',
-      maximum: 'Maximum', maximumHint: 'Above 100 %: check your power supply',
+      extended: 'Up to 200 %', extendedHint: 'Above 100 %: check your power supply',
       unreachable: 'HyperHDR not reachable', unsupported: 'HyperHDR version not supported',
       noPicture: 'No picture', picture: 'Receiving picture',
       toDetails: 'Details ›', toBar: '‹ Bar', pin: 'Pin ›', pinned: 'Pinned (reopen app to release)',
@@ -15,7 +15,7 @@
     },
     de: {
       off: 'Aus', okOff: 'OK: Aus', okOn: 'OK: An',
-      maximum: 'Maximum', maximumHint: 'Über 100 %: Netzteil prüfen',
+      extended: 'Bis 200 %', extendedHint: 'Über 100 %: Netzteil prüfen',
       unreachable: 'HyperHDR nicht erreichbar', unsupported: 'HyperHDR-Version nicht unterstützt',
       noPicture: 'Kein Bild', picture: 'Bild kommt an',
       toDetails: 'Details ›', toBar: '‹ Regler', pin: 'Anheften ›', pinned: 'Angeheftet (App neu öffnen: lösen)',

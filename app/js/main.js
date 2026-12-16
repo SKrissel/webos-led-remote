@@ -13,13 +13,14 @@
   });
   var details = createDetails($('details'), hdr);
   var preview = createPreview($('preview'), hdr);
-  var start = items.map(function (item) { return item.id; }).indexOf(START_ITEM);
-  var current = start;
+  var current = indexOfItem(startItem());
   var debug = false; // details instead of the bar, stays open until closed
   var pinned = false; // details stay, but the remote controls the TV
   var ready = false;
   var closing = false;
   var idleTimer = null;
+
+  function indexOfItem(id) { return items.map(function (item) { return item.id; }).indexOf(id); }
 
   function render() {
     var view = items[current].view();
@@ -71,7 +72,6 @@
     if (closing) return;
     debug = on;
     pinned = on && !!pin;
-    if (on) current = start;
     if (ready) render();
     $('panel').classList.toggle('debug', on);
     $('left').textContent = on && !pinned ? t('toBar') : '';
@@ -209,6 +209,7 @@
 
   hdr.connect().then(function () { return hdr.readState(); }).then(function (state) {
     items.forEach(function (item) { if (item.load) item.load(state); });
+    current = indexOfItem(startItem(state));
     ready = true;
     render();
     status.priorities(state.priorities);

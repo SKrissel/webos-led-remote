@@ -20,14 +20,15 @@ def keyboards():
         if not event or not keys: continue
         words = keys.group(1).split()[::-1]; bits = 64 if any(len(w) > 8 for w in words) else 32
         if len(words) > 103 // bits and int(words[103 // bits], 16) >> (103 % bits) & 1: yield name, "/dev/input/" + event.group()
-def press_up(device):
+UP, DOWN, LEFT = 103, 108, 105
+def press(device, key):
     with open(device, "wb", buffering=0) as f:
         for state in (1, 0):
-            f.write(struct.pack("llHHi", 0, 0, 1, 103, state)); f.write(struct.pack("llHHi", 0, 0, 0, 0, 0))
+            f.write(struct.pack("llHHi", 0, 0, 1, key, state)); f.write(struct.pack("llHHi", 0, 0, 0, 0, 0))
 def reaches_panel(device, tries):
     start = gain()
     for _ in range(tries):
-        press_up(device)
+        press(device, UP)
         if until(lambda: gain() != start, 1.2): return True
     return False
 def open_bar():
@@ -38,7 +39,7 @@ def check(name, ok):
     global failed
     failed += not ok; print("ok  " if ok else "FAIL", name, flush=True)
 before = gain()
-api({"command": "adjustment", "adjustment": {"luminanceGain": 0.5}, "tan": 1})  # below any maximum, so that Up has an effect
+api({"command": "adjustment", "adjustment": {"luminanceGain": 0.5}, "tan": 1})  # below 100 %, so that Up has an effect
 try:
     device = None
     for name, path in keyboards():
@@ -49,6 +50,13 @@ try:
         if works: device = path; break
     check("bar view receives the keys", device is not None)
     if device is None: raise SystemExit("no usable input device, the remaining checks would prove nothing")
+    luna("com.webos.applicationManager/closeByAppId", {"id": APP}); until(lambda: not is_open(), 5)
+    api({"command": "adjustment", "adjustment": {"luminanceGain": 1.0}, "tan": 3})
+    open_bar(); check("normal bar stops at 100 %", not reaches_panel(device, 2))
+    press(device, LEFT); press(device, UP)
+    check("bar up to 200 % goes above 100 %", until(lambda: abs(gain() - 1.05) < 1e-6, 3))
+    for _ in range(3): press(device, DOWN)
+    check("and below 100 %", until(lambda: abs(gain() - 0.9) < 1e-6, 3))
     luna("com.webos.applicationManager/closeByAppId", {"id": APP}); until(lambda: not is_open(), 5)
     luna("com.webos.applicationManager/launch", {"id": APP, "params": {"view": "details"}})
     check("details open", until(is_open, 15))

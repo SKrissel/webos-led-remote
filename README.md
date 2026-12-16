@@ -47,16 +47,16 @@ action "Launch" with the app ID `de.skrworks.ledremote`. The Disney+ key, for ex
 | Up / Down | Brightness in steps of 5 % |
 | OK | LEDs on or off; capturing continues |
 | Right | Details; once more to pin them |
-| Left | Back to the bar; from there set the maximum |
+| Left | Back to the bar; from there to a second bar that goes up to 200 % |
 | Back | Close; the bar also closes by itself after 4 s |
 | Pointer | Click or drag the bar, scroll over the panel, click the value for on/off, click the status line for details |
 
-### Maximum
+### More than 100 %
 
-The brightness is limited to 100 % at first. Press Left to allow up to 200 %.
-**More brightness draws more current.** Only raise the maximum if your power supply can handle it or your LED
-controller limits the current. The bar is white up to 100 %, yellow up to 130 % and red above. Beyond 100 % very
-bright areas are clipped.
+The normal bar ends at 100 %. Press Left for a second bar that goes from 0 to 200 %.
+**More brightness draws more current.** Only use it if your power supply can handle it or your LED controller limits
+the current. That bar is white up to 100 %, yellow up to 130 % and red above. Beyond 100 % very bright areas are
+clipped. If more than 100 % is set, the app opens with this bar.
 
 ### Details
 
