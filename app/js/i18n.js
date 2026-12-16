@@ -10,6 +10,7 @@
       noPicture: 'No picture', picture: 'Receiving picture',
       toDetails: 'Details ›', toBar: '‹ Bar', pin: 'Pin ›', pinned: 'Pinned (reopen app to release)',
       output: 'Output', current: 'Current', range: 'Picture format', hdr: 'HDR conversion', ram: 'RAM (TV)',
+      latency: 'Latency', capture: '… to HyperHDR', measure: 'measure ›', measuring: 'measuring …', notDetected: 'not detected',
       stopped: 'stopped', notConnected: 'not connected', notReachable: 'not reachable', waiting: 'waiting',
       switchedOn: 'on', switchedOff: 'off'
     },
@@ -20,6 +21,7 @@
       noPicture: 'Kein Bild', picture: 'Bild kommt an',
       toDetails: 'Details ›', toBar: '‹ Regler', pin: 'Anheften ›', pinned: 'Angeheftet (App neu öffnen: lösen)',
       output: 'Ausgabe', current: 'Strom', range: 'Bildformat', hdr: 'HDR-Umrechnung', ram: 'RAM (TV)',
+      latency: 'Latenz', capture: '… bis HyperHDR', measure: 'messen ›', measuring: 'misst …', notDetected: 'nicht erkannt',
       stopped: 'gestoppt', notConnected: 'nicht verbunden', notReachable: 'nicht erreichbar', waiting: 'wartet',
       switchedOn: 'an', switchedOff: 'aus'
     }

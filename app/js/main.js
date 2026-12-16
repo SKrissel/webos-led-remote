@@ -13,6 +13,15 @@
   });
   var details = createDetails($('details'), hdr);
   var preview = createPreview($('preview'), hdr);
+  var latency = createLatency($('flash'), function (state, total, capture) {
+    details.latency(state, total, capture);
+    // The other requests to WLED pause meanwhile, they could disturb the measurement.
+    if (state === 'measuring') details.stop();
+    else if (debug && !closing) {
+      details.start();
+      preview.start();
+    }
+  });
   var current = indexOfItem(startItem());
   var debug = false; // details instead of the bar, stays open until closed
   var pinned = false; // details stay, but the remote controls the TV
@@ -81,6 +90,7 @@
       details.start();
       preview.start();
     } else {
+      latency.stop();
       details.stop();
       preview.stop();
     }
@@ -96,6 +106,7 @@
   function close() {
     if (closing) return;
     closing = true;
+    latency.stop();
     details.stop();
     clearTimeout(idleTimer);
     $('panel').classList.remove('visible');
@@ -183,6 +194,13 @@
   });
   $('power').addEventListener('click', function () { usePointer('ok'); });
 
+  function measureLatency() {
+    if (!ready || !debug || latency.running() || !details.wledHost()) return;
+    preview.start(true);
+    latency.start(details.wledHost(), preview.leds());
+  }
+  details.latencyRow.addEventListener('click', measureLatency);
+
   $('footer').addEventListener('click', function (event) {
     if (debug && !pinned && event.target === $('right')) setDebug(true, true);
     else setDebug(!debug);
@@ -190,7 +208,10 @@
 
   hdr.onEvent = function (command, data) {
     if (command === 'priorities-update') status.priorities(data.priorities);
-    else if (command === 'ledcolors-ledstream-update') preview.colors(data.leds);
+    else if (command === 'ledcolors-ledstream-update') {
+      latency.colors(data.leds);
+      preview.colors(data.leds);
+    }
     else if (command === 'adjustment-update') preview.adjustment(data[0]);
     else if (command === 'videomodehdr-update') details.hdr(!!data.videomodehdr);
     else if (command === 'performance-update') {
@@ -199,10 +220,10 @@
     }
   };
 
-  // Open the details directly: launch with {"params": {"view": "details"}} or "pinned".
+  // Open the details directly: launch with {"params": {"view": "details"}}, "pinned" or "latency" (measures it).
   var view = '';
   try { view = JSON.parse(system.launchParams).view; } catch (e) { view = ''; }
-  setDebug(view === 'details' || view === 'pinned', view === 'pinned');
+  setDebug(view === 'details' || view === 'pinned' || view === 'latency', view === 'pinned');
 
   // Launched again while open, e.g. with its key on the remote: back to the bar, which takes the keys again.
   document.addEventListener('webOSRelaunch', function () { setDebug(false); });
@@ -219,6 +240,7 @@
       details.start();
       preview.start();
     }
+    if (view === 'latency') measureLatency();
     return hdr.subscribePerformance();
   }).catch(fail);
   runSetup();

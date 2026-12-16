@@ -42,3 +42,6 @@ html, body { margin: 0; width: 100%; height: 100%; background: transparent; over
 #more span { padding: 2px 10px; border-radius: 10px; }
 #more span:empty { display: none; }
 .debug #more span:hover { background: rgba(255, 255, 255, .14); }
+#flash { display: none; position: absolute; right: 0; }
+#details div:nth-last-child(2) { border-radius: 8px; }
+#details div:nth-last-child(2):hover { background: rgba(255, 255, 255, .14); }

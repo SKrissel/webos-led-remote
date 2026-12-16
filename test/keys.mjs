@@ -275,6 +275,21 @@ try {
     await en.shot(path.join(process.env.SHOTS, 'details.png'));
   }
 
+  const lat = await openApp();
+  await until('latency page open', async () => (await lat.text('value')) === '50 %');
+  await lat.key(39);
+  await until('latency row', async () => (await lat.text('d-latency')) === 'messen ›' && (await lat.js("document.getElementById('d-latency').parentNode.style.display")) === '');
+  await lat.js("document.getElementById('d-latency').parentNode.click()");
+  await until('strip visible', async () => (await lat.js("getComputedStyle(document.getElementById('flash')).display")) === 'block');
+  const strip = await lat.box('flash');
+  check('latency strip sits at the right edge', strip.left > 1700 && strip.left + strip.width === 1920, JSON.stringify(strip));
+  await until('measurement ends', async () => !/misst/.test(await lat.text('d-latency')), 15000);
+  check('measurement ends and hides the strip', (await lat.js("getComputedStyle(document.getElementById('flash')).display")) === 'none', await lat.text('d-latency'));
+  await lat.js("document.getElementById('d-latency').parentNode.click()");
+  await until('second strip', async () => (await lat.js("getComputedStyle(document.getElementById('flash')).display")) === 'block');
+  await lat.key(37);
+  check('leaving the details stops a measurement', (await lat.js("getComputedStyle(document.getElementById('flash')).display")) === 'none' && (await lat.text('d-latency')) === 'messen ›');
+
   const back = await openApp();
   await until('second open', async () => (await back.text('value')) === '50 %');
   await back.key(461);

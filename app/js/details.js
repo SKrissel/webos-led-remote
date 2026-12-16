@@ -8,7 +8,8 @@
   var TYPE = { INSTANCE: 2, LED: 3, RAM: 5 };
   var ROWS = [
     ['piccap', 'PicCap'], ['hyperhdr', 'HyperHDR'], ['output', t('output')], ['wled', 'WLED'],
-    ['current', t('current')], ['range', t('range')], ['hdr', t('hdr')], ['ram', t('ram')]
+    ['current', t('current')], ['range', t('range')], ['hdr', t('hdr')], ['ram', t('ram')],
+    ['latency', t('latency')], ['capture', t('capture')]
   ];
 
   window.createDetails = function (element, hdr) {
@@ -29,6 +30,8 @@
       element.appendChild(line);
       set(row[0], '–');
     });
+    set('latency', t('measure'));
+    show('capture', false);
 
     function set(name, text, kind) {
       cells[name].textContent = text;
@@ -67,6 +70,7 @@
     function pollWled() {
       show('wled', wledHost);
       show('current', wledHost);
+      show('latency', wledHost);
       if (!wledHost) return; // other LED controllers have no values to show
       var abort = new AbortController();
       var timeout = setTimeout(function () { abort.abort(); }, POLL_MS - 200);
@@ -88,7 +92,18 @@
       hdr.requestResources().catch(function () {}); // a lost connection is already shown by the panel
     }
 
+    function milliseconds(result) { return result ? Math.round(result.median) + ' ms (' + Math.round(result.low) + '–' + Math.round(result.high) + ')' : t('notDetected'); }
+
     return {
+      wledHost: function () { return wledHost; },
+      latencyRow: cells.latency.parentNode,
+      latency: function (state, total, capture) {
+        set('latency', state === 'measuring' ? t('measuring') : state === 'idle' ? t('measure') : milliseconds(total), state === 'done' && !total ? 'warn' : '');
+        show('capture', state === 'done' && capture);
+        // HyperHDR reports every 50 ms, exactly three pictures at 60 Hz. Only three results are possible then, and
+        // the median is always one of them; the average comes closer.
+        if (capture) set('capture', '≈ ' + Math.round(capture.mean) + ' ms');
+      },
       load: function (state) {
         var wled = state.sessions.filter(function (s) { return /^wled/i.test(s.host); })[0];
         if (wled) {

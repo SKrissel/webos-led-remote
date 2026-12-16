@@ -5,6 +5,7 @@
   'use strict';
 
   var INTERVAL_MS = 100;
+  var FAST_MS = 50; // the fastest HyperHDR offers
 
   function adjust(r, g, b, gain, saturation) {
     var max = Math.max(r, g, b);
@@ -43,7 +44,8 @@
           context.fillRect(x, y, Math.ceil(led.hmax * w) - x, Math.ceil(led.vmax * h) - y);
         });
       },
-      start: function () { hdr.call({ command: 'ledcolors', subcommand: 'ledstream-start', interval: INTERVAL_MS }).catch(ignore); },
+      leds: function () { return leds; },
+      start: function (fast) { hdr.call({ command: 'ledcolors', subcommand: 'ledstream-start', interval: fast ? FAST_MS : INTERVAL_MS }).catch(ignore); },
       stop: function () { hdr.call({ command: 'ledcolors', subcommand: 'ledstream-stop' }).catch(ignore); }
     };
   };

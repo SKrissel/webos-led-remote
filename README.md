@@ -76,6 +76,20 @@ current limit of WLED.
 | Picture format | What the TV shows: SDR, HDR10, Dolby Vision |
 | HDR conversion | Tone mapping in HyperHDR; yellow if it is off for an HDR picture |
 | RAM | Memory in use on the TV |
+| Latency | Click "measure" with the pointer, see below |
+
+### Latency
+
+With WLED the app can measure how far the LEDs lag behind the screen. For about 8 seconds a strip at the right edge
+of the screen slowly switches between dark and bright (**do not use it if someone is sensitive to flashing light**).
+What counts is the time until half of the change has arrived.
+
+- **Latency**: from the screen to WLED, including smoothing. In brackets the middle half of the single results.
+- **… to HyperHDR**: the part until HyperHDR has the color, mostly capturing. Only accurate to about 10 ms, because
+  HyperHDR reports its colors just every 50 ms.
+
+Use it to compare settings rather than as an absolute value. It does not include the last milliseconds from WLED to
+the LEDs or the delay of the TV picture itself, and PicCap captures video in a different way than menus.
 
 ## Good to know
 
@@ -104,7 +118,7 @@ Deploying uses Telnet with root access. Write the address of your TV to the file
 
 ```sh
 npm run deploy     # package, copy to the TV, install, restart the service
-npm test           # service against a simulated HyperHDR, then the app in headless Chromium against the real one
+npm test           # service and latency analysis simulated, then the app in headless Chromium against the real HyperHDR
 npm run test:tv    # on the TV: who receives the remote keys, and does the brightness survive a HyperHDR restart
 ```
 
@@ -113,7 +127,7 @@ values are restored.
 
 - `app/js/items.js`: menu items; add an object there for a new function
 - `app/js/i18n.js`: texts
-- `app/js/status.js`, `details.js`, `preview.js`: status line, rows and LED preview of the details
+- `app/js/status.js`, `details.js`, `preview.js`, `latency.js`: status line, rows, LED preview and latency measurement
 - `app/js/hyperhdr.js`, `luna.js`: access to HyperHDR and to webOS services
 - `app/js/main.js`: keys, pointer, opening and closing
 - `app/js/setup.js`, `app/boot/`: the service that remembers the brightness
