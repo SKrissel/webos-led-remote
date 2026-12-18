@@ -1,7 +1,8 @@
-// Remembers the last used brightness and restores it whenever HyperHDR starts.
+// Remembers the last used brightness and whether the LEDs are off, and restores both whenever HyperHDR starts.
 //
-// HyperHDR keeps values set through "adjustment" only until it restarts. This stays connected to its local
-// JSON port, stores every change of luminanceGain and sends the stored value after reconnecting.
+// HyperHDR keeps values set through "adjustment" and "componentstate" only until it restarts. This stays connected
+// to its local JSON port, stores every change of luminanceGain and of the main switch (ALL) and sends the stored
+// values after reconnecting.
 // Plain ES5 without dependencies, because older TVs come with an old Node.js.
 'use strict';
 
@@ -12,6 +13,7 @@ var path = require('path');
 var env = process.env; // only the test changes these
 var PORT = Number(env.LEDREMOTE_PORT) || 19444;
 var STATE = env.LEDREMOTE_STATE || '/home/root/.config/ledremote/brightness';
+var POWER = path.join(path.dirname(STATE), 'power'); // 'off' or 'on'
 var SETTLE_MS = Number(env.LEDREMOTE_SETTLE) || 2000; // store only after this much quiet time
 var POLL_MS = Number(env.LEDREMOTE_POLL) || 60000;    // saving in the web UI sends no event without admin rights
 var RETRY_MS = Number(env.LEDREMOTE_RETRY) || 2000;
@@ -34,11 +36,20 @@ function makeFolder(folder) {
   fs.mkdirSync(folder);
 }
 
-function store(gain) {
+function loadPower() {
   try {
-    makeFolder(path.dirname(STATE));
-    fs.writeFileSync(STATE + '.tmp', gain + '\n');
-    fs.renameSync(STATE + '.tmp', STATE);
+    var text = fs.readFileSync(POWER, 'utf8').trim();
+    return text === 'on' ? true : text === 'off' ? false : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function write(file, text) {
+  try {
+    makeFolder(path.dirname(file));
+    fs.writeFileSync(file + '.tmp', text + '\n');
+    fs.renameSync(file + '.tmp', file);
   } catch (e) {
     console.error(e.message);
   }
@@ -48,6 +59,8 @@ function same(a, b) { return a !== null && b !== null && Math.abs(a - b) < 1e-4;
 
 function connect() {
   var saved = load();
+  var savedPower = loadPower();
+  var powerRestored = false;
   var pending = null;
   var restored = false;
   var buffer = '';
@@ -60,7 +73,7 @@ function connect() {
   flush = function () {
     clearTimeout(settle);
     if (pending === null) return;
-    store(pending);
+    write(STATE, pending);
     saved = pending;
     pending = null;
   };
@@ -83,6 +96,20 @@ function connect() {
     }
   }
 
+  function seenPower(on) {
+    if (!powerRestored) {
+      powerRestored = true;
+      if (savedPower === false && on) {
+        send({ command: 'componentstate', componentstate: { component: 'ALL', state: false }, tan: 4 });
+        return;
+      }
+    }
+    if (on !== savedPower) {
+      write(POWER, on ? 'on' : 'off');
+      savedPower = on;
+    }
+  }
+
   function receive(line) {
     var message;
     try { message = JSON.parse(line); } catch (e) { return; }
@@ -90,11 +117,14 @@ function connect() {
     if (message.command === 'serverinfo') values = message.info && message.info.adjustment;
     else if (message.command === 'adjustment-update') values = message.data;
     if (values && values[0] && typeof values[0].luminanceGain === 'number') seen(values[0].luminanceGain);
+    var components = message.command === 'serverinfo' ? message.info && message.info.components
+      : message.command === 'components-update' ? [message.data] : null;
+    (components || []).forEach(function (c) { if (c && c.name === 'ALL') seenPower(!!c.enabled); });
   }
 
   socket.setEncoding('utf8');
   socket.on('connect', function () {
-    send({ command: 'serverinfo', subscribe: ['adjustment-update'], tan: 1 });
+    send({ command: 'serverinfo', subscribe: ['adjustment-update', 'components-update'], tan: 1 });
     poll = setInterval(function () { send({ command: 'serverinfo', tan: 2 }); }, POLL_MS);
   });
   socket.on('data', function (data) {

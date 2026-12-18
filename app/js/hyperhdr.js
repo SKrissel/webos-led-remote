@@ -61,8 +61,9 @@
         error.unsupported = true;
         throw error;
       }
-      var led = info.components.filter(function (c) { return c.name === 'LEDDEVICE'; })[0];
-      return { gain: adjustment.luminanceGain, adjustment: adjustment, leds: info.leds || [], power: !!(led && led.enabled), priorities: info.priorities, sessions: info.sessions || [], hdr: !!info.videomodehdr };
+      var on = {};
+      info.components.forEach(function (c) { on[c.name] = c.enabled; });
+      return { gain: adjustment.luminanceGain, adjustment: adjustment, leds: info.leds || [], power: !!(on.ALL && on.LEDDEVICE), priorities: info.priorities, sessions: info.sessions || [], hdr: !!info.videomodehdr };
     });
   };
 
@@ -81,8 +82,13 @@
     return this.call({ command: 'adjustment', adjustment: { luminanceGain: gain } });
   };
 
+  // Off uses the main switch (ALL). HyperHDR switches the LED device on by itself as soon as a picture arrives again,
+  // for example when PicCap restarts the capture at the start of a film, but leaves it alone while ALL is off.
+  // ALL restores the previous state of every component, so the LED device may still be off afterwards.
   HyperHDR.prototype.setPower = function (on) {
-    return this.call({ command: 'componentstate', componentstate: { component: 'LEDDEVICE', state: on } });
+    var self = this;
+    function set(component, state) { return self.call({ command: 'componentstate', componentstate: { component: component, state: state } }); }
+    return on ? set('ALL', true).then(function () { return set('LEDDEVICE', true); }) : set('ALL', false);
   };
 
   window.HyperHDR = HyperHDR;

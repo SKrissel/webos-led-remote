@@ -3,7 +3,7 @@
 (function () {
   'use strict';
 
-  var SETUP_VERSION = '1'; // increase after changing anything in boot/
+  var SETUP_VERSION = '2'; // increase after changing anything in boot/
 
   window.runSetup = function () {
     if (localStorage.getItem('setupVersion') === SETUP_VERSION) return;

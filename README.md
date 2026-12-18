@@ -8,7 +8,7 @@ and talks to [HyperHDR](https://github.com/awawa-dev/HyperHDR) running on the TV
 | ![Brightness bar](docs/bar.png) | ![Details with LED preview](docs/details.png) |
 
 - Change the brightness and switch the LEDs on or off, with the keys or the pointer of the Magic Remote
-- Remembers the brightness when HyperHDR or the TV restarts
+- Remembers the brightness and whether the LEDs are off when HyperHDR or the TV restarts
 - Details view with a live preview of all LEDs, frame rates from capture to LEDs, current draw and picture format
 - The details can be pinned, so you can watch them while using the TV
 - English and German, following the language of the TV
@@ -45,7 +45,7 @@ action "Launch" with the app ID `de.skrworks.ledremote`. The Disney+ key, for ex
 | Input | Effect |
 |---|---|
 | Up / Down | Brightness in steps of 5 % |
-| OK | LEDs on or off; capturing continues |
+| OK | LEDs on or off; they stay off until you switch them on again, even after a restart |
 | Right | Details; once more to pin them |
 | Left | Back to the bar; from there to a second bar that goes up to 200 % |
 | Back | Close; the bar also closes by itself after 4 s |
@@ -93,6 +93,8 @@ the LEDs or the delay of the TV picture itself, and PicCap captures video in a d
 
 ## Good to know
 
+- Off is the main switch of HyperHDR, not just the LED device, because HyperHDR switches the LED device on by itself
+  as soon as a picture arrives again, for example at the start of a film. PicCap keeps capturing meanwhile.
 - The brightness is "Brightness/luminance" (`luminanceGain`) in HyperHDR; 130 % is 1.3 there. The app never
   touches the power limit or WLED.
 - In the web UI of HyperHDR the page "Remote control" shows the current value, the page "Image processing" the
@@ -103,7 +105,8 @@ the LEDs or the delay of the TV picture itself, and PicCap captures video in a d
 
 ## Removing it
 
-Uninstall the app, then delete `/var/lib/webosbrew/init.d/ledremote` and `/home/root/.config/ledremote/` on the TV.
+Uninstall the app, then delete `/var/lib/webosbrew/init.d/ledremote` and `/home/root/.config/ledremote/` on the TV. If the LEDs
+were off, switch HyperHDR on again in its web UI.
 
 ## Development
 
@@ -119,7 +122,7 @@ Deploying uses Telnet with root access. Write the address of your TV to the file
 ```sh
 npm run deploy     # package, copy to the TV, install, restart the service
 npm test           # service and latency analysis simulated, then the app in headless Chromium against the real HyperHDR
-npm run test:tv    # on the TV: who receives the remote keys, and does the brightness survive a HyperHDR restart
+npm run test:tv    # on the TV: who receives the remote keys, and do brightness and off survive restarts
 ```
 
 The tests change the brightness and switch the LEDs for a moment; `test:tv` also restarts HyperHDR. The previous

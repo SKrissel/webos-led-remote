@@ -34,8 +34,7 @@ const state = async () => {
   const i = await api({ command: 'serverinfo', tan: 1 });
   const { luminanceGain, ...rest } = i.adjustment[0];
   const comps = Object.fromEntries(i.components.map(c => [c.name, c.enabled]));
-  const { LEDDEVICE, ...others } = comps;
-  return { luminanceGain, rest: JSON.stringify(rest), led: LEDDEVICE, others: JSON.stringify(others) };
+  return { luminanceGain, rest: JSON.stringify(rest), led: comps.ALL && comps.LEDDEVICE, all: comps.ALL, comps: JSON.stringify(comps) };
 };
 const until = async (what, fn, ms = 6000) => {
   const end = Date.now() + ms;
@@ -195,11 +194,19 @@ try {
 
   await app.key(13);
   s = await until('led off', async () => { const x = await state(); return !x.led && x; });
-  check('OK switches LEDDEVICE off', (await app.text('value')) === 'Aus');
-  check('other components (capture) untouched', s.others === before.others);
+  check('OK switches the LEDs off with the main switch', (await app.text('value')) === 'Aus' && s.all === false);
   await app.key(13);
   s = await until('led on', async () => { const x = await state(); return x.led && x; });
-  check('OK switches LEDDEVICE on, brightness kept', Math.abs(s.luminanceGain - 0.5) < 1e-6 && (await app.text('value')) === '50 %');
+  check('OK switches the LEDs on, brightness kept', Math.abs(s.luminanceGain - 0.5) < 1e-6 && (await app.text('value')) === '50 %');
+  s = await until('all components back', async () => { const x = await state(); return x.comps === before.comps && x; });
+  check('switching on restores every component', true);
+  await api({ command: 'componentstate', componentstate: { component: 'LEDDEVICE', state: false }, tan: 4 });
+  await until('only the LED device off', async () => { const x = await state(); return !x.led && x.all; });
+  const lone = await openApp();
+  await until('shows off', async () => (await lone.text('value')) === 'Aus');
+  await lone.key(13);
+  s = await until('led on again', async () => { const x = await state(); return x.led && x; });
+  check('OK also switches on an LED device that HyperHDR switched off', s.comps === before.comps);
 
   const idle = await until('idle close', () => app.js('window.__closed && window.__closed - window.__key'), 8000);
   check('closes by itself about 4 s after the last key', idle > 3900 && idle < 5000, Math.round(idle) + ' ms');
@@ -303,7 +310,9 @@ try {
 } catch (e) { if (e !== PICTURES_DONE) { failed++; console.log('FAIL', e.message); } } finally {
   if (!process.env.SHOTS) {
     await api({ command: 'adjustment', adjustment: { luminanceGain: before.luminanceGain }, tan: 2 });
-    await api({ command: 'componentstate', componentstate: { component: 'LEDDEVICE', state: before.led }, tan: 3 });
+    const was = JSON.parse(before.comps);
+    await api({ command: 'componentstate', componentstate: { component: 'ALL', state: was.ALL }, tan: 3 });
+    await api({ command: 'componentstate', componentstate: { component: 'LEDDEVICE', state: was.LEDDEVICE }, tan: 5 });
     const after = await until('restore', async () => { const s = await state(); return JSON.stringify(s) === JSON.stringify(before) && s; }).catch(e => { failed++; console.log('FAIL', e.message); });
     if (after) console.log('restored', after.luminanceGain, 'led', after.led);
   }
